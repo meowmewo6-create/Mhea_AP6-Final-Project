@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JavaScript Core &amp; Design Patterns Learning Module</title>
+  <style>
+/* ---------- Design tokens ---------- */
+:root {
+  --plum: #4a1d4f;
+  --plum-light: #6b2d6f;
+  --rose: #f4a6c0;
+  --rose-dark: #e98aac;
+  --white: #ffffff;
+  --page: #fdf3f7;
+  --text: #2a1a2e;
+  --muted: #5b6878;
+  --border: #ecd5e0;
+  --radius: 8px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  background: var(--page);
+  color: var(--text);
+  line-height: 1.55;
+}
+
+/* ---------- Header ---------- */
+.site-header {
+  background: var(--plum);
+  color: var(--white);
+  padding: 2rem 1.5rem 1.5rem;
+  border-bottom: 4px solid var(--rose);
+  text-align: center;
+}
+
+.site-header h1 { margin: 0 0 0.4rem; font-size: clamp(1.4rem, 3vw, 2rem); }
+.site-header p { margin: 0; color: #f3d9e6; }
+
+/* ---------- Topic buttons ---------- */
+.topic-nav { background: var(--plum-light); padding: 1rem 1.5rem; }
+
+.topic-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.topic-btn {
+  font: inherit;
+  font-weight: 600;
+  padding: 0.6rem 1.1rem;
+  color: var(--white);
+  background: transparent;
+  border: 2px solid var(--rose);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.topic-btn:hover { background: rgba(244, 166, 192, 0.25); }
+.topic-btn:focus-visible,
+.btn-copy:focus-visible { outline: 3px solid var(--white); outline-offset: 2px; }
+
+.topic-btn.active {
+  background: var(--rose);
+  color: var(--plum);
+}
+
+/* ---------- Workspace ---------- */
+.workspace {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  max-width: 1200px;
+  margin: 1.5rem auto;
+  padding: 0 1.5rem;
+}
+
+.panel {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1.1rem;
+  background: var(--plum);
+  color: var(--white);
+}
+
+.panel-head h2 { margin: 0; font-size: 1rem; }
+
+.btn-copy {
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0.3rem 0.8rem;
+  color: var(--plum);
+  background: var(--rose);
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-copy:hover { background: var(--rose-dark); }
+
+/* ---------- Code view ---------- */
+.code-view {
+  margin: 0;
+  padding: 1.1rem;
+  min-height: 320px;
+  overflow-x: auto;
+  background: #2a1230;
+  color: #fbeaf2;
+  font: 0.86rem/1.6 "Consolas", "Courier New", monospace;
+}
+
+/* ---------- Analogy and output ---------- */
+.analogy {
+  margin: 1.1rem;
+  padding: 0.9rem 1.1rem;
+  background: #fff0f5;
+  border-left: 4px solid var(--rose);
+  border-radius: 4px;
+}
+
+.analogy h3 { margin: 0 0 0.3rem; color: var(--plum); }
+.analogy p { margin: 0; color: var(--text); }
+
+.output-label { margin: 0 1.1rem 0.5rem; color: var(--plum); font-size: 1rem; }
+
+.output-list {
+  list-style: none;
+  margin: 0 1.1rem 1.1rem;
+  padding: 0;
+  font: 0.88rem/1.5 "Consolas", "Courier New", monospace;
+}
+
+.output-list li {
+  padding: 0.4rem 0.7rem;
+  margin-bottom: 0.3rem;
+  background: var(--page);
+  border-left: 3px solid var(--plum);
+  border-radius: 3px;
+  overflow-wrap: anywhere;
+}
+
+.output-list li.error { border-left-color: #b3261e; color: #b3261e; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 860px) {
+  .workspace { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+  <header class="site-header">
+    <h1>JavaScript Core &amp; Design Patterns Learning Module</h1>
+    <p>AP6 Final Project: pick a topic to read its code and run it live.</p>
+  </header>
+
+  <nav class="topic-nav" aria-label="Topics">
+    <div id="topic-buttons" class="topic-buttons"></div>
+  </nav>
+
+  <main class="workspace">
+    <section class="panel" aria-labelledby="code-heading">
+      <div class="panel-head">
+        <h2 id="code-heading">Source code</h2>
+        <button id="copy-btn" class="btn-copy" type="button">Copy code</button>
+      </div>
+      <pre class="code-view"><code id="code-view"></code></pre>
+    </section>
+
+    <section class="panel" aria-labelledby="output-heading">
+      <div class="panel-head">
+        <h2 id="output-heading">Analogy &amp; live output</h2>
+      </div>
+      <div class="analogy">
+        <h3 id="topic-title"></h3>
+        <p id="analogy-text"></p>
+      </div>
+      <h3 class="output-label">Execution results</h3>
+      <ul id="output-list" class="output-list" aria-live="polite"></ul>
+    </section>
+  </main>
+
+  <script>
+"use strict";
+
+/*
+ * Each topic stores its lesson code as a string. The same string is
+ * (1) shown in the Source Code panel and (2) executed with new Function,
+ * so what students read is exactly what produces the live output.
+ * Inside a lesson, log(text) sends a line to the Execution Results panel.
+ */
+const TOPICS = [
+  {
+    id: "basics",
+    label: "1. Basics",
+    title: "JavaScript Basics: Variables and Data Types",
+    analogy:
+      "A variable is a labeled box. 'let' is a box you can refill with new contents; " +
+      "'const' is a sealed box, so the label always points to the same contents.",
+    code: `// let: the value can be reassigned
+let score = 10;
+score = score + 5;
+log("let score after reassignment: " + score);
+
+// const: the binding cannot be reassigned
+const PI = 3.14159;
+try {
+  PI = 3;
+} catch (error) {
+  log("const error: " + error.message);
+}
+
+// Data types: typeof reports the type of a value
+const examples = {
+  number: 42,
+  string: "hello",
+  boolean: true,
+  undefined: undefined,
+  null: null
+};
+for (const name in examples) {
+  log(name + " value is typeof '" + typeof examples[name] + "'");
+}
+// Note: typeof null is 'object', a well-known JavaScript quirk.`
+  },
+  {
+    id: "objects",
+    label: "2. Objects",
+    title: "Objects: Properties and Methods",
+    analogy:
+      "An object is a student ID card. Each labeled field (name, grade) is a property, " +
+      "and an action the card holder can perform (introduce themselves) is a method.",
+    code: `// An object groups related properties and methods
+const student = {
+  name: "Ana",
+  grade: 6,
+  introduce: function () {
+    return "Hi, I am " + this.name + " from grade " + this.grade;
+  }
+};
+
+// Dot notation: use when the property name is known
+log("Dot access: " + student.name);
+
+// Bracket notation: use for dynamic or unusual keys
+const key = "grade";
+log("Bracket access: " + student["grade"] + " / via variable: " + student[key]);
+
+// Add and update properties
+student.grade = 7;
+student.section = "Newton";
+log("Keys now: " + Object.keys(student).join(", "));
+
+// Call a method
+log("Method call: " + student.introduce());`
+  },
+  {
+    id: "arrays",
+    label: "3. Arrays",
+    title: "Arrays: Indexed Elements and Methods",
+    analogy:
+      "An array is a numbered row of lockers starting at locker 0. push() adds a locker at the end, " +
+      "map() transforms the contents of every locker, and filter() keeps only the lockers that pass a test.",
+    code: `const numbers = [1, 2, 3, 4];
+
+// Elements are accessed by index (starting at 0)
+log("First element: " + numbers[0] + ", length: " + numbers.length);
+
+// push() adds to the end and changes the original array
+numbers.push(5);
+log("After push(5): [" + numbers.join(", ") + "]");
+
+// map() returns a NEW array with each element transformed
+const doubled = numbers.map(function 👎 {
+  return n * 2;
+});
+log("map (double): [" + doubled.join(", ") + "]");
+
+// filter() returns a NEW array with elements that pass the test
+const evens = numbers.filter(function 👎 {
+  return n % 2 === 0;
+});
+log("filter (even): [" + evens.join(", ") + "]");
+
+log("Original is still: [" + numbers.join(", ") + "]");`
+  },
+  {
+    id: "functions",
+    label: "4. Functions",
+    title: "Functions: Parameters, Arguments, Return Values",
+    analogy:
+      "A function is a recipe card. Parameters are the ingredient slots on the card, " +
+      "arguments are the actual ingredients you supply, and the return value is the finished dish.",
+    code: `// a and b are PARAMETERS (placeholders)
+function add(a, b) {
+  return a + b; // the RETURN VALUE
+}
+
+// 5 and 3 are ARGUMENTS (actual values passed in)
+log("add(5, 3) returns " + add(5, 3));
+
+// Arrow function: shorter syntax with an implicit return
+const multiply = (a, b) => a * b;
+log("multiply(4, 6) returns " + multiply(4, 6));
+
+// A function without a return statement returns undefined
+function noReturn() {
+  const ignored = 1;
+}
+log("noReturn() returns " + noReturn());
+
+// Functions can be passed as arguments to other functions
+const applyTwice = (fn, value) => fn(fn(value));
+log("applyTwice(n => n + 3, 10) returns " + applyTwice(👎 => n + 3, 10));`
+  },
+  {
+    id: "factory",
+    label: "5. Factory Pattern",
+    title: "Factory Pattern: Functions That Build Objects",
+    analogy:
+      "A factory is a car assembly line. You give it an order (name and role) and it always " +
+      "produces a new, standardized product, with no need to build each one by hand.",
+    code: `// Factory function: returns a NEW standardized object (no 'new' keyword)
+function createUser(name, role) {
+  return {
+    name: name,
+    role: role,
+    describe: function () {
+      return this.name + " works as a " + this.role;
+    }
+  };
+}
+
+const user1 = createUser("Ana", "student");
+const user2 = createUser("Ben", "teacher");
+
+log(user1.describe());
+log(user2.describe());
+
+// Each call creates an independent object with the same shape
+log("user1 === user2 ? " + (user1 === user2));
+log("Same keys? " + (Object.keys(user1).join() === Object.keys(user2).join()));`
+  },
+  {
+    id: "singleton",
+    label: "6. Singleton Pattern",
+    title: "Singleton Pattern: One Shared Instance",
+    analogy:
+      "A singleton is a country's president. No matter who asks for 'the president', " +
+      "everyone gets the same single person, never a second copy.",
+    code: `// An IIFE creates a private scope (closure) that hides 'instance'
+const Settings = (function () {
+  let instance = null;   // private: cannot be reached from outside
+  let timesCreated = 0;  // private counter to prove only one is built
+
+  function createInstance() {
+    timesCreated++;
+    return { theme: "plum" };
+  }
+
+  return {
+    // Creates the instance on first call, reuses it afterwards
+    getInstance: function () {
+      if (instance === null) {
+        instance = createInstance();
+      }
+      return instance;
+    },
+    getTimesCreated: function () {
+      return timesCreated;
+    }
+  };
+})();
+
+const a = Settings.getInstance();
+const b = Settings.getInstance();
+
+log("a === b ? " + (a === b));
+a.theme = "rose";
+log("b.theme after changing a: " + b.theme);
+log("Instances created: " + Settings.getTimesCreated());`
+  }
+];
+
+/* ---------- DOM references ---------- */
+const buttonContainer = document.getElementById("topic-buttons");
+const codeView = document.getElementById("code-view");
+const topicTitle = document.getElementById("topic-title");
+const analogyText = document.getElementById("analogy-text");
+const outputList = document.getElementById("output-list");
+const copyButton = document.getElementById("copy-btn");
+
+let currentTopic = TOPICS[0];
+
+/* ---------- Execution ---------- */
+
+// Runs a topic's code and returns its log lines (or an error line).
+function runTopic(topic) {
+  const lines = [];
+  const log = (text) => lines.push({ text: String(text), isError: false });
+  try {
+    new Function("log", topic.code)(log);
+  } catch (error) {
+    lines.push({ text: "Error: " + error.message, isError: true });
+  }
+  return lines;
+}
+
+/* ---------- Rendering ---------- */
+
+function renderOutput(lines) {
+  outputList.replaceChildren();
+  lines.forEach((line) => {
+    const item = document.createElement("li");
+    item.textContent = line.text;
+    if (line.isError) item.classList.add("error");
+    outputList.appendChild(item);
+  });
+}
+
+function selectTopic(topic) {
+  currentTopic = topic;
+  codeView.textContent = topic.code;
+  topicTitle.textContent = topic.title;
+  analogyText.textContent = topic.analogy;
+  renderOutput(runTopic(topic));
+  copyButton.textContent = "Copy code";
+
+  buttonContainer.querySelectorAll(".topic-btn").forEach((button) => {
+    const isActive = button.dataset.id === topic.id;
+    button.classList.toggle("active", isActive);
+    button.setAttribute("aria-pressed", String(isActive));
+  });
+}
+
+function buildButtons() {
+  TOPICS.forEach((topic) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "topic-btn";
+    button.dataset.id = topic.id;
+    button.textContent = topic.label;
+    button.addEventListener("click", () => selectTopic(topic));
+    buttonContainer.appendChild(button);
+  });
+}
+
+/* ---------- Copy to clipboard ---------- */
+
+async function copyCurrentCode() {
+  try {
+    await navigator.clipboard.writeText(currentTopic.code);
+    copyButton.textContent = "Copied!";
+  } catch (error) {
+    copyButton.textContent = "Copy failed";
+  }
+  setTimeout(() => { copyButton.textContent = "Copy code"; }, 1800);
+}
+
+/* ---------- Init ---------- */
+copyButton.addEventListener("click", copyCurrentCode);
+buildButtons();
+selectTopic(TOPICS[0]);
+</script>
+</body>
+</html>
